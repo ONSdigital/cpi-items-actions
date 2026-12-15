@@ -34,3 +34,82 @@ jobs:
          git add -A
          git commit -m "GitHub Actions Results added"
          git push
+
+      - name: Deploy to GitHub Pages
+        run: |
+          # Fetch the gh-pages branch or create it if it doesn't exist
+          git fetch origin gh-pages 2>/dev/null || echo "gh-pages branch doesn't exist yet"
+          
+          # Check out gh-pages branch
+          if git rev-parse --verify origin/gh-pages >/dev/null 2>&1; then
+            git checkout gh-pages
+            git pull origin gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf .
+          fi
+          
+          # Copy the generated files to the gh-pages branch
+          mkdir -p data
+          git checkout ${{ github.ref }} -- *.csv *.xlsx
+          
+          # Create index.html for directory listing
+          cat > index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <title>CPI Shopping Tool Data</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; }
+              h1 { color: #333; }
+              table { border-collapse: collapse; width: 100%; }
+              th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+              th { background-color: #f2f2f2; }
+              a { color: #0066cc; }
+            </style>
+          </head>
+          <body>
+            <h1>CPI Shopping Tool Data Files</h1>
+            <p>Latest data from the CPI Items GitHub Actions workflow.</p>
+            <table>
+              <tr>
+                <th>File</th>
+                <th>Description</th>
+                <th>Download</th>
+              </tr>
+              <tr>
+                <td>datadownload.xlsx</td>
+                <td>Complete dataset with metadata and all indices</td>
+                <td><a href="datadownload.xlsx">Download</a></td>
+              </tr>
+              <tr>
+                <td>chained.csv</td>
+                <td>Chained price indices</td>
+                <td><a href="chained.csv">Download</a></td>
+              </tr>
+              <tr>
+                <td>avgprice.csv</td>
+                <td>Average prices</td>
+                <td><a href="avgprice.csv">Download</a></td>
+              </tr>
+              <tr>
+                <td>monthly_growth_merged.csv</td>
+                <td>Monthly growth rates</td>
+                <td><a href="monthly_growth_merged.csv">Download</a></td>
+              </tr>
+              <tr>
+                <td>annual_growth_merged.csv</td>
+                <td>Annual growth rates</td>
+                <td><a href="annual_growth_merged.csv">Download</a></td>
+              </tr>
+            </table>
+            <hr>
+            <p><small>Updated automatically by GitHub Actions</small></p>
+          </body>
+          </html>
+          EOF
+          
+          # Commit and push to gh-pages
+          git add .
+          git commit -m "Update data files from workflow run - $(date)"
+          git push origin gh-pages
